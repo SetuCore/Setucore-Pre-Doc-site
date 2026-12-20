@@ -1,0 +1,1943 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Setucore — Pre-Documentation | Build Status By TanishqSaxena &amp; Architecture</title>
+<meta name="description" content="Setucore pre-documentation: 12-phase development strategy, delivered modules, current build status and remaining roadmap." />
+<style>
+  /* ============================================================
+     DESIGN TOKENS
+     ============================================================ */
+  :root{
+    --ink:#16181d;
+    --ink-2:#3d4451;
+    --muted:#6b7385;
+    --line:#e5e7eb;
+    --line-2:#eef0f3;
+    --bg:#ffffff;
+    --bg-2:#f8f9fa;
+    --accent:#1d4ed8;
+    --accent-soft:#eef3ff;
+
+    --ok:#0a7a52;
+    --ok-bg:#eaf6f0;
+    --ok-line:#c3e4d4;
+
+    --warn:#9a5b06;
+    --warn-bg:#fdf4e6;
+    --warn-line:#eed9b6;
+
+    --idle:#4b5563;
+    --idle-bg:#f4f5f7;
+    --idle-line:#e1e4e9;
+
+    --radius:12px;
+    --radius-sm:8px;
+    --shadow:0 1px 2px rgba(16,24,40,.06);
+    --font:"Inter",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+    --mono:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,monospace;
+  }
+
+  *{box-sizing:border-box;}
+  html{scroll-behavior:smooth;scroll-padding-top:76px;}
+  body{
+    margin:0;
+    font-family:var(--font);
+    background:var(--bg);
+    color:var(--ink);
+    line-height:1.65;
+    font-size:15px;
+    -webkit-font-smoothing:antialiased;
+    -moz-osx-font-smoothing:grayscale;
+  }
+  a{color:var(--accent);text-decoration:none;}
+  a:hover{text-decoration:underline;}
+
+  /* ============================================================
+     SCROLL PROGRESS
+     ============================================================ */
+  #scrollProgress{
+    position:fixed;top:0;left:0;height:2px;width:0;
+    background:var(--accent);z-index:200;
+    transition:width .1s linear;
+  }
+
+  /* ============================================================
+     TOP BAR
+     ============================================================ */
+  .topbar{
+    position:fixed;top:0;left:0;right:0;height:60px;z-index:120;
+    display:flex;align-items:center;gap:16px;
+    padding:0 24px;
+    background:var(--bg);
+    border-bottom:1px solid var(--line);
+  }
+  .brand{display:flex;align-items:center;gap:11px;min-width:0;}
+  .brand-mark{
+    width:32px;height:32px;border-radius:8px;flex:none;
+    background:var(--ink);
+    display:grid;place-items:center;color:#fff;
+    font-weight:700;font-size:14px;letter-spacing:-.3px;
+  }
+  .brand-text{display:flex;flex-direction:column;line-height:1.2;min-width:0;}
+  .brand-name{font-weight:650;font-size:15px;letter-spacing:-.15px;color:var(--ink);}
+  .brand-sub{font-size:11px;color:var(--muted);letter-spacing:.2px;font-weight:500;}
+
+  .topbar-spacer{flex:1;}
+
+  .build-chip{
+    display:inline-flex;align-items:center;gap:8px;
+    padding:5px 11px;border-radius:6px;
+    background:var(--ok-bg);border:1px solid var(--ok-line);
+    color:var(--ok);font-size:12px;font-weight:600;white-space:nowrap;
+  }
+  .build-chip .dot{
+    width:6px;height:6px;border-radius:50%;background:var(--ok);flex:none;
+  }
+
+  .navtoggle{
+    display:none;background:none;border:1px solid var(--line);
+    border-radius:8px;width:36px;height:36px;font-size:15px;
+    cursor:pointer;color:var(--ink-2);flex:none;
+  }
+
+  /* ============================================================
+     LAYOUT
+     ============================================================ */
+  .layout{
+    display:grid;
+    grid-template-columns:264px minmax(0,1fr);
+    padding-top:60px;
+    max-width:1480px;
+    margin:0 auto;
+  }
+
+  /* ---------- SIDEBAR ---------- */
+  .sidebar{
+    position:sticky;top:60px;align-self:start;
+    height:calc(100vh - 60px);
+    overflow-y:auto;
+    padding:24px 16px 40px 24px;
+    border-right:1px solid var(--line);
+    background:var(--bg);
+  }
+  .sidebar::-webkit-scrollbar{width:8px;}
+  .sidebar::-webkit-scrollbar-thumb{background:#dfe3e8;border-radius:8px;}
+
+  .nav-label{
+    font-size:10.5px;font-weight:650;letter-spacing:.9px;
+    text-transform:uppercase;color:var(--muted);
+    padding:0 10px;margin:24px 0 8px;
+  }
+  .nav-label:first-child{margin-top:0;}
+
+  .nav a{
+    display:block;padding:7px 10px;border-radius:6px;
+    color:var(--ink-2);font-size:13.5px;font-weight:500;
+    text-decoration:none;margin-bottom:1px;
+    transition:background .12s,color .12s;
+    position:relative;
+  }
+  .nav a:hover{background:var(--bg-2);color:var(--ink);text-decoration:none;}
+  .nav a.active{
+    background:var(--bg-2);color:var(--ink);
+    font-weight:600;
+  }
+  .nav a.active::before{
+    content:"";position:absolute;left:0;top:50%;transform:translateY(-50%);
+    width:2px;height:16px;background:var(--accent);border-radius:2px;
+  }
+  .nav a .n{
+    font-family:var(--mono);font-size:10.5px;color:var(--muted);
+    margin-right:8px;font-weight:600;
+  }
+  .nav a.active .n{color:var(--accent);}
+
+  /* ---------- MAIN ---------- */
+  main{
+    padding:0 44px 100px;
+    max-width:1080px;
+    width:100%;
+  }
+
+  /* ============================================================
+     HERO
+     ============================================================ */
+  .hero{
+    margin:32px 0 28px;
+    padding:40px 36px 36px;
+    border-radius:14px;
+    border:1px solid var(--line);
+    background:var(--bg);
+  }
+
+  .eyebrow{
+    display:inline-block;
+    padding:4px 10px;border-radius:6px;
+    background:var(--bg-2);
+    border:1px solid var(--line);
+    color:var(--muted);
+    font-size:11px;font-weight:600;
+    letter-spacing:.6px;text-transform:uppercase;
+  }
+  .hero h1{
+    margin:18px 0 12px;
+    font-size:clamp(28px,3.6vw,38px);
+    line-height:1.15;
+    letter-spacing:-.02em;
+    font-weight:700;
+    color:var(--ink);
+  }
+  .hero h1 .grad{color:var(--accent);}
+  .hero p.lede{
+    margin:0;max-width:72ch;
+    font-size:16px;color:var(--ink-2);line-height:1.7;
+  }
+  .hero-meta{
+    display:flex;flex-wrap:wrap;gap:8px;margin-top:24px;
+  }
+  .meta-pill{
+    display:inline-flex;align-items:center;gap:6px;
+    padding:5px 11px;border-radius:6px;
+    background:var(--bg-2);border:1px solid var(--line);
+    font-size:12px;font-weight:500;color:var(--muted);
+  }
+  .meta-pill b{color:var(--ink);font-weight:650;}
+
+  /* ============================================================
+     STAT CARDS
+     ============================================================ */
+  .stats{
+    display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));
+    gap:12px;margin:0 0 38px;
+  }
+  .stat{
+    background:var(--bg);border:1px solid var(--line);
+    border-radius:var(--radius);padding:18px 20px;
+  }
+  .stat .v{
+    font-size:28px;font-weight:700;letter-spacing:-.02em;
+    color:var(--ink);line-height:1.1;
+  }
+  .stat .v small{font-size:14px;font-weight:500;color:var(--muted);letter-spacing:0;}
+  .stat .k{
+    margin-top:4px;font-size:11.5px;font-weight:600;
+    text-transform:uppercase;letter-spacing:.6px;color:var(--muted);
+  }
+  .stat .d{margin-top:8px;font-size:12.5px;color:var(--muted);line-height:1.55;}
+
+  /* ============================================================
+     SECTION HEADINGS
+     ============================================================ */
+  section{margin-bottom:52px;scroll-margin-top:76px;}
+  .sec-head{margin-bottom:20px;}
+  .sec-kicker{
+    font-size:11px;font-weight:650;letter-spacing:.8px;
+    text-transform:uppercase;color:var(--accent);
+    margin-bottom:7px;display:block;
+  }
+  h2{
+    margin:0 0 8px;
+    font-size:24px;font-weight:700;letter-spacing:-.015em;color:var(--ink);
+  }
+  h3{
+    margin:28px 0 12px;
+    font-size:17px;font-weight:650;letter-spacing:-.01em;color:var(--ink);
+  }
+  h4{
+    margin:22px 0 10px;
+    font-size:12px;font-weight:650;letter-spacing:.6px;color:var(--muted);
+    text-transform:uppercase;
+  }
+  .sec-desc{color:var(--muted);font-size:14.5px;max-width:72ch;margin:0;}
+
+  /* ============================================================
+     PANELS / CALLOUTS
+     ============================================================ */
+  .panel{
+    background:var(--bg);border:1px solid var(--line);
+    border-radius:var(--radius);padding:22px 24px;
+  }
+  .panel + .panel{margin-top:14px;}
+
+  .callout{
+    border-left:2px solid var(--muted);
+    background:var(--bg-2);
+    border-radius:0 8px 8px 0;
+    padding:14px 18px;font-size:13.8px;color:var(--ink-2);
+    margin:16px 0;
+  }
+  .callout.ok{
+    border-left-color:var(--ok);
+    background:#f4faf7;
+  }
+  .callout.warn{
+    border-left-color:var(--warn);
+    background:#fdf8ef;
+  }
+  .callout strong{color:var(--ink);font-weight:650;}
+
+  /* ============================================================
+     PILLS
+     ============================================================ */
+  .pill{
+    display:inline-flex;align-items:center;gap:5px;
+    padding:2px 8px;border-radius:6px;
+    font-size:11.5px;font-weight:600;letter-spacing:.1px;
+    white-space:nowrap;border:1px solid transparent;
+  }
+  .pill.done{background:var(--ok-bg);color:var(--ok);border-color:var(--ok-line);}
+  .pill.next{background:var(--warn-bg);color:var(--warn);border-color:var(--warn-line);}
+  .pill.plan{background:var(--idle-bg);color:var(--idle);border-color:var(--idle-line);}
+
+  /* ============================================================
+     PHASE STRIP
+     ============================================================ */
+  .phase-strip{
+    display:grid;grid-template-columns:repeat(12,1fr);
+    gap:6px;margin:20px 0 6px;
+  }
+  .pchip{
+    border-radius:10px;padding:11px 4px 9px;text-align:center;
+    border:1px solid var(--line);background:var(--bg);
+  }
+  .pchip .num{font-size:14px;font-weight:700;letter-spacing:-.02em;line-height:1;}
+  .pchip .lbl{font-size:9px;font-weight:600;letter-spacing:.5px;text-transform:uppercase;margin-top:5px;display:block;}
+  .pchip.done{background:var(--ok-bg);border-color:var(--ok-line);}
+  .pchip.done .num,.pchip.done .lbl{color:var(--ok);}
+  .pchip.next{background:var(--warn-bg);border-color:var(--warn-line);}
+  .pchip.next .num,.pchip.next .lbl{color:var(--warn);}
+  .pchip.plan{background:var(--idle-bg);border-color:var(--idle-line);}
+  .pchip.plan .num,.pchip.plan .lbl{color:var(--idle);}
+
+  /* ============================================================
+     TABLES
+     ============================================================ */
+  .tbl-wrap{
+    border:1px solid var(--line);border-radius:var(--radius);
+    overflow:hidden;background:var(--bg);
+    margin:14px 0;
+  }
+  .tbl-toolbar{
+    display:flex;align-items:center;gap:12px;
+    padding:10px 14px;border-bottom:1px solid var(--line);
+    background:var(--bg-2);
+  }
+  .tbl-toolbar input{
+    flex:1;min-width:0;padding:7px 12px;
+    border:1px solid var(--line);border-radius:6px;
+    font-family:var(--font);font-size:13px;color:var(--ink);
+    background:var(--bg);outline:none;
+    transition:border-color .12s;
+  }
+  .tbl-toolbar input:focus{border-color:var(--accent);}
+  .tbl-toolbar input::placeholder{color:#9aa2b1;}
+  .tbl-count{font-size:11.5px;font-weight:500;color:var(--muted);white-space:nowrap;}
+
+  .tbl-scroll{overflow-x:auto;}
+  table{width:100%;border-collapse:collapse;font-size:13.2px;}
+  thead th{
+    text-align:left;padding:10px 14px;
+    background:var(--bg);
+    font-size:10.5px;font-weight:650;letter-spacing:.7px;
+    text-transform:uppercase;color:var(--muted);
+    border-bottom:1px solid var(--line);
+    white-space:nowrap;position:sticky;top:0;
+  }
+  tbody td{
+    padding:10px 14px;border-bottom:1px solid var(--line-2);
+    vertical-align:top;color:var(--ink-2);line-height:1.55;
+  }
+  tbody tr:last-child td{border-bottom:none;}
+  tbody tr:hover{background:#fafbfc;}
+  tbody tr.hidden{display:none;}
+  td.id{
+    font-family:var(--mono);font-size:11.8px;font-weight:600;
+    color:var(--accent);white-space:nowrap;width:62px;
+  }
+  td.mod{font-weight:600;color:var(--ink);white-space:normal;min-width:150px;}
+  td.st{width:48px;text-align:center;}
+  .chk{
+    display:inline-grid;place-items:center;
+    width:17px;height:17px;border-radius:4px;
+    background:var(--ok-bg);color:var(--ok);
+    font-size:10px;font-weight:700;border:1px solid var(--ok-line);
+  }
+
+  /* ============================================================
+     CHECK GRIDS
+     ============================================================ */
+  .checkgrid{
+    display:grid;grid-template-columns:repeat(auto-fill,minmax(252px,1fr));
+    gap:7px;margin:12px 0 4px;
+  }
+  .checkitem{
+    display:flex;align-items:flex-start;gap:9px;
+    padding:9px 12px;border-radius:8px;
+    background:var(--bg);border:1px solid var(--line);
+    font-size:13px;color:var(--ink-2);font-weight:500;
+    transition:border-color .12s,background .12s;
+  }
+  .checkitem:hover{border-color:var(--line-2);background:var(--bg-2);}
+  .checkitem .chk{flex:none;margin-top:1px;}
+  .checkitem.hidden{display:none;}
+
+  /* ============================================================
+     ACCORDION
+     ============================================================ */
+  details.phase{
+    border:1px solid var(--line);border-radius:var(--radius);
+    background:var(--bg);margin-bottom:10px;overflow:hidden;
+  }
+  details.phase > summary{
+    list-style:none;cursor:pointer;
+    display:flex;align-items:center;gap:14px;
+    padding:15px 18px;user-select:none;
+    transition:background .12s;
+  }
+  details.phase > summary::-webkit-details-marker{display:none;}
+  details.phase > summary:hover{background:var(--bg-2);}
+
+  .phase-num{
+    width:34px;height:34px;border-radius:8px;flex:none;
+    display:grid;place-items:center;
+    font-weight:700;font-size:13.5px;letter-spacing:-.02em;
+    background:var(--ink);color:#fff;
+  }
+  .phase-num.pending{
+    background:var(--idle-bg);color:var(--idle);
+    border:1px solid var(--idle-line);
+  }
+  .phase-title{flex:1;min-width:0;}
+  .phase-title .t{font-weight:650;font-size:14.8px;color:var(--ink);letter-spacing:-.01em;}
+  .phase-title .s{font-size:12.2px;color:var(--muted);margin-top:1px;}
+
+  .chev{
+    width:20px;height:20px;flex:none;color:var(--muted);
+    transition:transform .2s ease;display:grid;place-items:center;
+    font-size:14px;
+  }
+  details[open] .chev{transform:rotate(90deg);}
+
+  .phase-body{padding:2px 18px 22px;border-top:1px solid var(--line-2);}
+  .phase-body > *:first-child{margin-top:16px;}
+
+  .phase-stats{
+    display:flex;flex-wrap:wrap;gap:7px;margin:14px 0 4px;
+  }
+  .pstat{
+    display:inline-flex;align-items:center;gap:6px;
+    padding:4px 10px;border-radius:6px;
+    background:var(--bg-2);border:1px solid var(--line);
+    font-size:11.8px;font-weight:500;color:var(--muted);
+  }
+  .pstat b{color:var(--ink);font-weight:650;}
+
+  .accordion-controls{
+    display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap;
+  }
+  .btn{
+    padding:7px 13px;border-radius:6px;
+    border:1px solid var(--line);background:var(--bg);
+    font-family:var(--font);font-size:12.3px;font-weight:550;
+    color:var(--ink-2);cursor:pointer;
+    transition:border-color .12s,background .12s,color .12s;
+  }
+  .btn:hover{border-color:var(--line-2);background:var(--bg-2);color:var(--ink);}
+
+  /* ============================================================
+     FLOW
+     ============================================================ */
+  .flow{
+    display:flex;flex-wrap:wrap;align-items:center;gap:7px;
+    margin:16px 0;padding:18px;border-radius:var(--radius);
+    background:var(--bg-2);border:1px solid var(--line);
+  }
+  .flow-node{
+    padding:7px 13px;border-radius:7px;background:var(--bg);
+    border:1px solid var(--line);font-size:12.2px;font-weight:550;
+    color:var(--ink-2);white-space:nowrap;
+  }
+  .flow-node.accent{
+    background:var(--accent);color:#fff;border-color:var(--accent);
+  }
+  .flow-node.fin{
+    background:var(--ok-bg);color:var(--ok);border-color:var(--ok-line);
+  }
+  .flow-arrow{color:#b8c0cc;font-size:13px;font-weight:600;}
+
+  /* ============================================================
+     ROADMAP
+     ============================================================ */
+  .roadmap{display:grid;gap:12px;}
+  .rm-card{
+    display:flex;gap:16px;align-items:flex-start;
+    padding:20px 22px;border-radius:var(--radius);
+    background:var(--bg);border:1px solid var(--line);
+  }
+  .rm-num{
+    width:42px;height:42px;border-radius:10px;flex:none;
+    display:grid;place-items:center;font-weight:700;font-size:15px;
+    background:var(--idle-bg);color:var(--idle);border:1px solid var(--idle-line);
+  }
+  .rm-num.next{background:var(--warn-bg);color:var(--warn);border-color:var(--warn-line);}
+  .rm-body h3{margin:0 0 6px;font-size:15.5px;}
+  .rm-body p{margin:0 0 10px;font-size:13.6px;color:var(--muted);line-height:1.65;}
+  .rm-body ul{margin:0;padding-left:18px;font-size:13.2px;color:var(--ink-2);}
+  .rm-body li{margin-bottom:4px;}
+
+  /* ============================================================
+     FOOTER
+     ============================================================ */
+  footer{
+    margin-top:64px;padding:26px 0 10px;
+    border-top:1px solid var(--line);
+    color:var(--muted);font-size:12.3px;
+    display:flex;flex-wrap:wrap;gap:14px;justify-content:space-between;
+  }
+  footer .fright{display:flex;gap:14px;flex-wrap:wrap;}
+
+  /* ============================================================
+     RESPONSIVE
+     ============================================================ */
+  @media (max-width:1180px){
+    main{padding:0 30px 80px;}
+    .phase-strip{grid-template-columns:repeat(6,1fr);}
+  }
+  @media (max-width:980px){
+    .layout{grid-template-columns:1fr;}
+    .sidebar{
+      position:fixed;top:60px;left:0;bottom:0;width:270px;height:auto;
+      background:var(--bg);border-right:1px solid var(--line);
+      transform:translateX(-100%);transition:transform .22s ease;
+      z-index:110;
+    }
+    .sidebar.open{transform:translateX(0);}
+    .navtoggle{display:grid;place-items:center;}
+    main{padding:0 20px 70px;}
+    .hero{padding:30px 24px 28px;margin-top:20px;}
+    .build-chip{display:none;}
+  }
+  @media (max-width:640px){
+    .phase-strip{grid-template-columns:repeat(4,1fr);}
+    .stats{grid-template-columns:1fr 1fr;}
+    .stat{padding:16px;}
+    .stat .v{font-size:24px;}
+    .checkgrid{grid-template-columns:1fr;}
+    details.phase > summary{padding:13px 14px;gap:11px;}
+    .phase-body{padding:2px 14px 18px;}
+    .phase-num{width:30px;height:30px;font-size:12.5px;}
+    .rm-card{flex-direction:column;gap:10px;padding:16px;}
+    .flow{padding:14px;}
+  }
+
+  /* ============================================================
+     PRINT
+     ============================================================ */
+  @media print{
+    .topbar,.sidebar,.tbl-toolbar,#scrollProgress,.accordion-controls{display:none!important;}
+    .layout{display:block;padding-top:0;}
+    main{padding:0;max-width:none;}
+    details.phase{break-inside:avoid;}
+    details.phase > summary{cursor:default;}
+    body{background:#fff;}
+  }
+</style>
+</head>
+<body>
+
+<div id="scrollProgress"></div>
+
+<!-- ============================ TOP BAR ============================ -->
+<header class="topbar">
+  <button class="navtoggle" id="navToggle" aria-label="Toggle navigation">☰</button>
+  <div class="brand">
+    <div class="brand-mark">S</div>
+    <div class="brand-text">
+      <span class="brand-name">Setucore</span>
+      <span class="brand-sub">Pre-Documentation</span>
+    </div>
+  </div>
+  <div class="topbar-spacer"></div>
+  <div class="build-chip">
+    <span class="dot"></span>
+    Phases 1–9 complete · 10–12 upcoming
+  </div>
+</header>
+
+<div class="layout">
+
+  <!-- ============================ SIDEBAR ============================ -->
+  <aside class="sidebar" id="sidebar">
+    <nav class="nav" id="nav">
+      <div class="nav-label">Introduction</div>
+      <a href="#overview"><span class="n">01</span>Overview</a>
+      <a href="#strategy"><span class="n">02</span>Development strategy</a>
+      <a href="#architecture"><span class="n">03</span>Platform architecture</a>
+
+      <div class="nav-label">Delivered phases</div>
+      <a href="#phase-1"><span class="n">P1</span>Foundation &amp; Central Panel</a>
+      <a href="#phase-2"><span class="n">P2</span>Academic Centre</a>
+      <a href="#phase-3"><span class="n">P3</span>Student Lifecycle</a>
+      <a href="#phase-4"><span class="n">P4</span>Finance Centre</a>
+      <a href="#phase-5"><span class="n">P5</span>Examinations &amp; Results</a>
+      <a href="#phase-6"><span class="n">P6</span>HR, Payroll &amp; Leave</a>
+      <a href="#phase-7"><span class="n">P7</span>Communication Hub</a>
+      <a href="#phase-8"><span class="n">P8</span>Business Management</a>
+      <a href="#phase-9"><span class="n">P9</span>Security &amp; Hardening</a>
+
+      <div class="nav-label">Cross-cutting</div>
+      <a href="#security"><span class="n">C1</span>Security &amp; compliance</a>
+      <a href="#web"><span class="n">C2</span>Public Web, SEO &amp; CMS</a>
+      <a href="#quality"><span class="n">C3</span>Quality &amp; Release Readiness</a>
+
+      <div class="nav-label">Ahead</div>
+      <a href="#roadmap"><span class="n">R</span>Phases 10–12 &amp; Pending</a>
+    </nav>
+  </aside>
+
+  <!-- ============================ MAIN ============================ -->
+  <main>
+
+    <!-- ================= HERO ================= -->
+    <section id="overview">
+      <div class="hero">
+        <span class="eyebrow">Pre-Documentation · Build Status</span>
+        <h1>Setucore <span class="grad">School ERP</span><br />Development &amp; Delivery Record</h1>
+        <p class="lede">
+          Setucore is a multi-tenant school management platform built phase by phase across a
+          twelve-stage roadmap. This document records the development strategy, the modules
+          delivered in every completed phase, the security and quality gates that were passed,
+          and the work that remains before commercial release.
+        </p>
+        <div class="hero-meta">
+          <span class="meta-pill">Current status: <b>Phase 9 complete</b></span>
+          <span class="meta-pill">Remaining: <b>Phases 10, 11, 12</b></span>
+          <span class="meta-pill">Document type: <b>Pre-release</b></span>
+          <span class="meta-pill">Tenancy model: <b>Isolated multi-school</b></span>
+        </div>
+      </div>
+
+      <div class="stats">
+        <div class="stat">
+          <div class="v">9<small> / 12</small></div>
+          <div class="k">Phases complete</div>
+          <div class="d">Phases 1 through 9 are delivered. Three phases remain.</div>
+        </div>
+        <div class="stat">
+          <div class="v">194</div>
+          <div class="k">Modules &amp; capabilities</div>
+          <div class="d">Catalogued across Phases 2–7, before public web and CMS additions.</div>
+        </div>
+        <div class="stat">
+          <div class="v">88+</div>
+          <div class="k">Protected tables</div>
+          <div class="d">Reported at the Phase 3 gate, extended through Phases 4–9.</div>
+        </div>
+        <div class="stat">
+          <div class="v">67<small> / 67</small></div>
+          <div class="k">Automated tests</div>
+          <div class="d">All passing at the Phase 5 quality gate. Zero failures, zero skips.</div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h3 style="margin-top:0;">Executive summary</h3>
+        <p style="font-size:14.3px;color:var(--ink-2);margin:0 0 12px;">
+          Setucore has progressed from a multi-school foundation into a complete school
+          operating system. The academic backbone, student lifecycle, financial ledger,
+          examination and results engine, human resources and payroll suite, and the
+          communication layer have all been delivered and integrated against a single
+          tenant-isolated data model.
+        </p>
+        <p style="font-size:14.3px;color:var(--ink-2);margin:0 0 12px;">
+          The Phase 9 security gate is closed. School isolation, row-level security,
+          server-side permission validation and stale-edit protection are enforced across
+          every module, meeting the roadmap requirement that essential security work finish
+          before commercial release.
+        </p>
+        <p style="font-size:14.3px;color:var(--ink-2);margin:0;">
+          What remains is deliberate rather than structural. Phase 10 is demand-driven
+          development guided by live school feedback, Phase 11 is expansion after
+          operational stability is proven in production, and Phase 12 introduces advanced
+          automation once sufficient operational data has accumulated.
+        </p>
+      </div>
+    </section>
+
+    <!-- ================= STRATEGY ================= -->
+    <section id="strategy">
+      <div class="sec-head">
+        <span class="sec-kicker">Section 02</span>
+        <h2>Development strategy</h2>
+        <p class="sec-desc">
+          The build order is dependency-driven: each phase unlocks the next, while
+          independent workstreams — finance and business management, and the security
+          gate — run in parallel with the core academic build.
+        </p>
+      </div>
+
+      <div class="phase-strip">
+        <div class="pchip done"><span class="num">1</span><span class="lbl">Done</span></div>
+        <div class="pchip done"><span class="num">2</span><span class="lbl">Done</span></div>
+        <div class="pchip done"><span class="num">3</span><span class="lbl">Done</span></div>
+        <div class="pchip done"><span class="num">4</span><span class="lbl">Done</span></div>
+        <div class="pchip done"><span class="num">5</span><span class="lbl">Done</span></div>
+        <div class="pchip done"><span class="num">6</span><span class="lbl">Done</span></div>
+        <div class="pchip done"><span class="num">7</span><span class="lbl">Done</span></div>
+        <div class="pchip done"><span class="num">8</span><span class="lbl">Done</span></div>
+        <div class="pchip done"><span class="num">9</span><span class="lbl">Done</span></div>
+        <div class="pchip next"><span class="num">10</span><span class="lbl">Next</span></div>
+        <div class="pchip plan"><span class="num">11</span><span class="lbl">Plan</span></div>
+        <div class="pchip plan"><span class="num">12</span><span class="lbl">Plan</span></div>
+      </div>
+
+      <div class="tbl-wrap">
+        <div class="tbl-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th style="width:54px;">Order</th>
+                <th style="width:104px;">Phase</th>
+                <th>Development strategy</th>
+                <th style="width:124px;">Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td class="id">1</td><td class="mod">Phase 2</td><td>Start next</td><td class="st"><span class="pill done">Complete</span></td></tr>
+              <tr><td class="id">2</td><td class="mod">Phase 3</td><td>After academic structure</td><td class="st"><span class="pill done">Complete</span></td></tr>
+              <tr><td class="id">3</td><td class="mod">Phase 4</td><td>After student lifecycle</td><td class="st"><span class="pill done">Complete</span></td></tr>
+              <tr><td class="id">4</td><td class="mod">Phase 5</td><td>Can run alongside Phase 4</td><td class="st"><span class="pill done">Complete</span></td></tr>
+              <tr><td class="id">5</td><td class="mod">Phase 6</td><td>After financial foundation</td><td class="st"><span class="pill done">Complete</span></td></tr>
+              <tr><td class="id">6</td><td class="mod">Phase 7</td><td>Integrate completed school modules</td><td class="st"><span class="pill done">Complete</span></td></tr>
+              <tr><td class="id">7</td><td class="mod">Phase 8</td><td>Begin business management alongside earlier phases</td><td class="st"><span class="pill done">Complete</span></td></tr>
+              <tr><td class="id">8</td><td class="mod">Phase 9</td><td>Start essential security work immediately and finish before commercial release</td><td class="st"><span class="pill done">Complete</span></td></tr>
+              <tr><td class="id">9</td><td class="mod">Phase 10</td><td>Develop according to school demand</td><td class="st"><span class="pill next">Next</span></td></tr>
+              <tr><td class="id">10</td><td class="mod">Phase 11</td><td>Expand after operational stability</td><td class="st"><span class="pill plan">Planned</span></td></tr>
+              <tr><td class="id">11</td><td class="mod">Phase 12</td><td>Introduce advanced automation after sufficient data</td><td class="st"><span class="pill plan">Planned</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="callout ok">
+        <strong>Phase 9 gate satisfied.</strong> The roadmap required essential security work to
+        finish before commercial release. That condition is now met — security controls are
+        enforced at the data, API and interface layers across every delivered module.
+      </div>
+    </section>
+
+    <!-- ================= ARCHITECTURE ================= -->
+    <section id="architecture">
+      <div class="sec-head">
+        <span class="sec-kicker">Section 03</span>
+        <h2>Platform architecture</h2>
+        <p class="sec-desc">
+          Setucore is built as a single application serving multiple independent schools,
+          with isolation enforced at the database, API and interface layers rather than by
+          convention.
+        </p>
+      </div>
+
+      <div class="panel">
+        <h4 style="margin-top:0;">Multi-school tenancy</h4>
+        <p style="font-size:14.2px;color:var(--ink-2);margin:0 0 6px;">
+          Every school operates inside its own tenant boundary. School isolation is applied
+          at row level in the database, re-validated server-side on every permission check,
+          and reflected in the interface so that no school can observe another school's
+          records. Two-school isolation is an explicit, automated test case.
+        </p>
+
+        <h4>Module assignment and activation</h4>
+        <p style="font-size:14.2px;color:var(--ink-2);margin:0 0 6px;">
+          The Central Panel controls which modules a school may use. Academic Centre, Student
+          Lifecycle, Finance, and the communication layer each carry their own assignable
+          module, school-specific activation and plan configuration, so a school's footprint
+          is governed centrally rather than by code branching.
+        </p>
+
+        <h4>Role and permission model</h4>
+        <p style="font-size:14.2px;color:var(--ink-2);margin:0 0 6px;">
+          Permissions are expressed as <strong>Off</strong>, <strong>View</strong> and
+          <strong>Manage</strong> across nine permission areas. Role templates ship for
+          Principal, Vice-principal, Department Head, Academic Coordinator, Examination
+          Controller and Accountant, and custom roles can be created, edited, assigned and
+          revoked per school.
+        </p>
+
+        <h4>Data protection</h4>
+        <p style="font-size:14.2px;color:var(--ink-2);margin:0;">
+          The data layer grew from 75 protected tables at the Phase 2 gate to 88 protected
+          tables at the Phase 3 gate, and has continued to expand through Phases 4–9.
+          Migrations are incremental and safe to re-run. Conflicting concurrent updates are
+          rejected. Uploads are validated by type and size before storage.
+        </p>
+      </div>
+
+      <div class="flow" style="margin-top:16px;">
+        <span class="flow-node accent">Central Panel</span>
+        <span class="flow-arrow">→</span>
+        <span class="flow-node">School isolation</span>
+        <span class="flow-arrow">→</span>
+        <span class="flow-node">Role &amp; permission check</span>
+        <span class="flow-arrow">→</span>
+        <span class="flow-node">Module activation</span>
+        <span class="flow-arrow">→</span>
+        <span class="flow-node fin">School workspace</span>
+      </div>
+    </section>
+
+    <!-- ================= PHASES ================= -->
+    <section id="phases">
+      <div class="sec-head">
+        <span class="sec-kicker">Sections 04–12</span>
+        <h2>Delivered phases</h2>
+        <p class="sec-desc">
+          Each completed phase below records the strategy that governed it, the modules it
+          delivered, and the measurable outcome at its gate.
+        </p>
+      </div>
+
+      <div class="accordion-controls">
+        <button class="btn" id="expandAll">Expand all phases</button>
+        <button class="btn" id="collapseAll">Collapse all</button>
+      </div>
+
+      <!-- ---------- PHASE 1 ---------- -->
+      <details class="phase" id="phase-1">
+        <summary>
+          <div class="phase-num">1</div>
+          <div class="phase-title">
+            <div class="t">Foundation &amp; Central Panel</div>
+            <div class="s">Core tenancy, authentication and central control</div>
+          </div>
+          <span class="pill done">Complete</span>
+          <span class="chev">›</span>
+        </summary>
+        <div class="phase-body">
+          <p style="font-size:14px;color:var(--ink-2);">
+            Phase 1 established the platform that every later phase builds upon: the central
+            control plane, multi-school provisioning, authentication and the role framework.
+            It is the baseline against which the Academic Centre, Student Lifecycle and
+            Finance modules were subsequently attached.
+          </p>
+          <div class="phase-stats">
+            <span class="pstat">Status <b>Complete</b></span>
+            <span class="pstat">Serves <b>All subsequent phases</b></span>
+          </div>
+          <div class="callout">
+            Phase 2's first module — <strong>Central Panel</strong> — extends this foundation
+            with Academic Centre module assignment, school-specific activation and plan
+            configuration, confirming that the control plane was already in place before the
+            academic build-out began.
+          </div>
+        </div>
+      </details>
+
+      <!-- ---------- PHASE 2 ---------- -->
+      <details class="phase" id="phase-2" open>
+        <summary>
+          <div class="phase-num">2</div>
+          <div class="phase-title">
+            <div class="t">Academic Centre</div>
+            <div class="s">30 modules · 75 protected tables · 32 automated tests passed</div>
+          </div>
+          <span class="pill done">Complete</span>
+          <span class="chev">›</span>
+        </summary>
+        <div class="phase-body">
+          <p style="font-size:14px;color:var(--ink-2);">
+            The academic backbone of Setucore. Phase 2 delivered school profiling and
+            configuration, campus and classroom management, academic sessions and semesters,
+            subject and curriculum planning, syllabus and lesson tracking, the academic
+            calendar, teacher workload and substitution, role-based panels for teachers,
+            students and parents, and the permission and audit layer that governs them.
+          </p>
+
+          <div class="phase-stats">
+            <span class="pstat">Modules <b>30</b></span>
+            <span class="pstat">Protected tables <b>75</b></span>
+            <span class="pstat">Automated tests <b>32 passed</b></span>
+            <span class="pstat">Sections <b>7</b></span>
+            <span class="pstat">Status <b>Complete</b></span>
+          </div>
+
+          <h3>Module register</h3>
+          <div class="tbl-wrap">
+            <div class="tbl-toolbar">
+              <input type="search" placeholder="Filter Phase 2 modules…" data-filter="p2" />
+              <span class="tbl-count" data-count="p2"></span>
+            </div>
+            <div class="tbl-scroll"><div data-table="p2"></div></div>
+          </div>
+
+          <div class="callout">
+            <strong>Rollover scope note.</strong> Session rollover (2.09) carries forward
+            classes, teacher assignments, subject allocations and student placements at the
+            same grade. Grade promotion was deliberately deferred to Phase 3, where the full
+            student lifecycle — including promotion, retention and class reassignment — was
+            delivered.
+          </div>
+        </div>
+      </details>
+
+      <!-- ---------- PHASE 3 ---------- -->
+      <details class="phase" id="phase-3">
+        <summary>
+          <div class="phase-num">3</div>
+          <div class="phase-title">
+            <div class="t">Student Lifecycle</div>
+            <div class="s">30 modules · 88 protected tables · 13 ERP modules</div>
+          </div>
+          <span class="pill done">Complete</span>
+          <span class="chev">›</span>
+        </summary>
+        <div class="phase-body">
+          <p style="font-size:14px;color:var(--ink-2);">
+            Phase 3 followed directly from the academic structure and covered the entire
+            student journey: online admissions and enquiries, application documents, entrance
+            examinations, merit selection, student profiles with medical and disciplinary
+            records, parent account linking, bulk operations, promotion and migration,
+            advanced attendance, digital ID cards, certificates, document templates, bulk
+            document generation, QR verification and a secure document locker.
+          </p>
+
+          <div class="phase-stats">
+            <span class="pstat">Modules <b>30</b></span>
+            <span class="pstat">Protected tables <b>88</b></span>
+            <span class="pstat">ERP modules <b>13</b></span>
+            <span class="pstat">Status <b>Complete</b></span>
+          </div>
+
+          <h3>Module register</h3>
+          <div class="tbl-wrap">
+            <div class="tbl-toolbar">
+              <input type="search" placeholder="Filter Phase 3 modules…" data-filter="p3" />
+              <span class="tbl-count" data-count="p3"></span>
+            </div>
+            <div class="tbl-scroll"><div data-table="p3"></div></div>
+          </div>
+
+          <div class="callout ok">
+            <strong>Lifecycle closure.</strong> Phase 2 deferred grade promotion to Phase 3;
+            that gap is now closed through bulk promotion, retention, class reassignment and
+            academic migration integrated with the Phase 2 session rollover.
+          </div>
+        </div>
+      </details>
+
+      <!-- ---------- PHASE 4 ---------- -->
+      <details class="phase" id="phase-4">
+        <summary>
+          <div class="phase-num">4</div>
+          <div class="phase-title">
+            <div class="t">Finance Centre</div>
+            <div class="s">42 modules · fees, payments, ledger, audit and analytics</div>
+          </div>
+          <span class="pill done">Complete</span>
+          <span class="chev">›</span>
+        </summary>
+        <div class="phase-body">
+          <p style="font-size:14px;color:var(--ink-2);">
+            Phase 4 began after the student lifecycle was in place and runs in parallel with
+            Phase 5. It delivered a complete accounting stack: fee categories and structures,
+            admission and monthly fees, automatic invoicing with duplicate prevention,
+            installments, late fees, concessions, scholarships and sibling discounts,
+            defaulter management, online and UPI payments, verification and reconciliation,
+            receipts, refunds, a double-entry general ledger, cashbook and cashier shifts,
+            vendor and purchase management, financial years, profit and loss, balance sheet,
+            tax management and financial audit.
+          </p>
+
+          <div class="phase-stats">
+            <span class="pstat">Modules <b>42</b></span>
+            <span class="pstat">Panels <b>Accountant &amp; Family</b></span>
+            <span class="pstat">Payments <b>Razorpay + UPI</b></span>
+            <span class="pstat">Status <b>Complete</b></span>
+          </div>
+
+          <h3>Module register</h3>
+          <div class="tbl-wrap">
+            <div class="tbl-toolbar">
+              <input type="search" placeholder="Filter Phase 4 modules…" data-filter="p4" />
+              <span class="tbl-count" data-count="p4"></span>
+            </div>
+            <div class="tbl-scroll"><div data-table="p4"></div></div>
+          </div>
+
+          <div class="callout">
+            <strong>Financial foundation.</strong> Phase 6 payroll integrates directly with
+            this phase — approved payroll posts into the Finance Centre ledger, and salary
+            payments are tracked alongside fee collections in the same accounting model.
+          </div>
+        </div>
+      </details>
+
+      <!-- ---------- PHASE 5 ---------- -->
+      <details class="phase" id="phase-5">
+        <summary>
+          <div class="phase-num">5</div>
+          <div class="phase-title">
+            <div class="t">Examinations &amp; Results</div>
+            <div class="s">32 features · 67/67 automated tests passed</div>
+          </div>
+          <span class="pill done">Complete</span>
+          <span class="chev">›</span>
+        </summary>
+        <div class="phase-body">
+          <p style="font-size:14px;color:var(--ink-2);">
+            Phase 5 ran alongside Phase 4 and delivered the examination lifecycle end to end:
+            examination configuration and timetabling, attendance-based eligibility with
+            manual overrides, hall allocation and automatic seating, invigilator assignment
+            with conflict detection, admit card generation, mark entry for theory, practical
+            and internal assessment, supplementary examinations, report cards, and a complete
+            grading and results engine with rankings, publication control, re-evaluation and
+            result-based promotion.
+          </p>
+
+          <div class="phase-stats">
+            <span class="pstat">Features <b>32</b></span>
+            <span class="pstat">Automated tests <b>67 / 67</b></span>
+            <span class="pstat">Failures <b>0</b></span>
+            <span class="pstat">Status <b>Complete</b></span>
+          </div>
+
+          <h3>Examination controller</h3>
+          <div class="checkgrid" data-checks="p5exam"></div>
+
+          <h3>Report cards</h3>
+          <div class="checkgrid" data-checks="p5report"></div>
+
+          <h3>Grading, results &amp; analytics</h3>
+          <div class="checkgrid" data-checks="p5result"></div>
+
+          <h3>Quality gate</h3>
+          <div class="tbl-wrap">
+            <div class="tbl-scroll"><div data-table="p5test"></div></div>
+          </div>
+        </div>
+      </details>
+
+      <!-- ---------- PHASE 6 ---------- -->
+      <details class="phase" id="phase-6">
+        <summary>
+          <div class="phase-num">6</div>
+          <div class="phase-title">
+            <div class="t">Human Resources, Payroll &amp; Leave</div>
+            <div class="s">39 features · full payroll lifecycle with ledger posting</div>
+          </div>
+          <span class="pill done">Complete</span>
+          <span class="chev">›</span>
+        </summary>
+        <div class="phase-body">
+          <p style="font-size:14px;color:var(--ink-2);">
+            Phase 6 began after the financial foundation was laid. It delivered employee
+            records and onboarding, separation handling, document verification and letter
+            generation, shifts and attendance, a configurable salary engine with allowances,
+            deductions, bonuses, overtime, advances and loans, statutory deductions, monthly
+            payroll processing with approval locking, payslip generation, leave entitlements
+            and two-stage approval, and integration back into the Phase 4 Finance Centre.
+          </p>
+
+          <div class="phase-stats">
+            <span class="pstat">Features <b>39</b></span>
+            <span class="pstat">Payroll <b>Approval-locked</b></span>
+            <span class="pstat">Ledger integration <b>Phase 4</b></span>
+            <span class="pstat">Status <b>Complete</b></span>
+          </div>
+
+          <h3>Human resources</h3>
+          <div class="checkgrid" data-checks="p6hr"></div>
+
+          <h3>Payroll</h3>
+          <div class="checkgrid" data-checks="p6payroll"></div>
+
+          <h3>Leave management</h3>
+          <div class="checkgrid" data-checks="p6leave"></div>
+
+          <h3>Payroll workflow</h3>
+          <div class="flow">
+            <span class="flow-node">Employee onboarding</span>
+            <span class="flow-arrow">→</span>
+            <span class="flow-node">Assign salary structure</span>
+            <span class="flow-arrow">→</span>
+            <span class="flow-node">Record attendance</span>
+            <span class="flow-arrow">→</span>
+            <span class="flow-node accent">Calculate monthly payroll</span>
+            <span class="flow-arrow">→</span>
+            <span class="flow-node">Payroll draft</span>
+            <span class="flow-arrow">→</span>
+            <span class="flow-node">Admin approval</span>
+            <span class="flow-arrow">→</span>
+            <span class="flow-node">Lock payroll</span>
+            <span class="flow-arrow">→</span>
+            <span class="flow-node fin">Finance Centre posting</span>
+            <span class="flow-arrow">→</span>
+            <span class="flow-node fin">Payslips &amp; self-service</span>
+          </div>
+
+          <div class="callout">
+            <strong>Correction loop.</strong> If the administrator identifies an issue during
+            review, the payroll draft returns to calculation rather than being partially
+            edited. Once approved, payroll is permanently locked, preserving the audit trail
+            between attendance, leave, payroll and the ledger.
+          </div>
+        </div>
+      </details>
+
+      <!-- ---------- PHASE 7 ---------- -->
+      <details class="phase" id="phase-7">
+        <summary>
+          <div class="phase-num">7</div>
+          <div class="phase-title">
+            <div class="t">Communication &amp; Notification Hub</div>
+            <div class="s">21 modules · messaging, announcements and automated ERP alerts</div>
+          </div>
+          <span class="pill done">Complete</span>
+          <span class="chev">›</span>
+        </summary>
+        <div class="phase-body">
+          <p style="font-size:14px;color:var(--ink-2);">
+            Phase 7 integrated the completed school modules into a single communication layer.
+            Private messaging for parents, students and staff, group conversations and doubt
+            solving, moderated attachments, school-wide and targeted announcements,
+            scheduled and emergency broadcasts, circulars with acknowledgement analytics, a
+            central notification inbox, external delivery adapters and automated alerts
+            triggered by attendance, fees, examinations, results, homework, leave, payroll
+            and discipline.
+          </p>
+
+          <div class="phase-stats">
+            <span class="pstat">Modules <b>21</b></span>
+            <span class="pstat">Channels <b>Email, SMS, WhatsApp, Push</b></span>
+            <span class="pstat">Status <b>Complete</b></span>
+          </div>
+
+          <h3>Module register</h3>
+          <div class="tbl-wrap">
+            <div class="tbl-toolbar">
+              <input type="search" placeholder="Filter Phase 7 modules…" data-filter="p7" />
+              <span class="tbl-count" data-count="p7"></span>
+            </div>
+            <div class="tbl-scroll"><div data-table="p7"></div></div>
+          </div>
+
+          <div class="callout ok">
+            <strong>Module integration achieved.</strong> Automated ERP alerts connect
+            attendance, fees, examinations, results, homework, leave, payroll and discipline
+            into one notification pipeline — the explicit objective of the Phase 7 strategy.
+          </div>
+        </div>
+      </details>
+
+      <!-- ---------- PHASE 8 ---------- -->
+      <details class="phase" id="phase-8">
+        <summary>
+          <div class="phase-num">8</div>
+          <div class="phase-title">
+            <div class="t">Business Management</div>
+            <div class="s">Commercial operations layer, delivered alongside the core phases</div>
+          </div>
+          <span class="pill done">Complete</span>
+          <span class="chev">›</span>
+        </summary>
+        <div class="phase-body">
+          <p style="font-size:14px;color:var(--ink-2);">
+            The Phase 8 strategy was to begin business management alongside earlier phases
+            rather than as a separate block. The commercial operations capability was
+            therefore delivered within the Finance Centre and consolidated here: vendor and
+            supplier management, purchase and input-tax recording, budget allocation and
+            expenditure tracking, financial year definition and irreversible closing,
+            profit and loss reporting, balance sheet construction, tax registers, bank
+            reconciliation, cashier shift control, daily cash closing and financial audit
+            history.
+          </p>
+
+          <div class="phase-stats">
+            <span class="pstat">Status <b>Complete</b></span>
+            <span class="pstat">Delivery <b>Alongside Phases 4–6</b></span>
+            <span class="pstat">Register <b>See Phase 4 module list</b></span>
+          </div>
+
+          <h4>Business management capabilities</h4>
+          <div class="checkgrid">
+            <div class="checkitem"><span class="chk">✓</span>Vendor directory and outstanding balances</div>
+            <div class="checkitem"><span class="chk">✓</span>Purchase bills, input tax and vendor payments</div>
+            <div class="checkitem"><span class="chk">✓</span>Category-wise budget allocation and tracking</div>
+            <div class="checkitem"><span class="chk">✓</span>Financial periods and irreversible year closing</div>
+            <div class="checkitem"><span class="chk">✓</span>Period-based profit and loss reporting</div>
+            <div class="checkitem"><span class="chk">✓</span>Balance sheet with assets, liabilities and surplus</div>
+            <div class="checkitem"><span class="chk">✓</span>Input tax, output tax and tax payment registers</div>
+            <div class="checkitem"><span class="chk">✓</span>Bank statement matching and settlement tracking</div>
+            <div class="checkitem"><span class="chk">✓</span>Cashier shifts, opening float and drawer tracking</div>
+            <div class="checkitem"><span class="chk">✓</span>Daily cash closing with variance reporting</div>
+            <div class="checkitem"><span class="chk">✓</span>Finance activity history and operator tracking</div>
+            <div class="checkitem"><span class="chk">✓</span>Collection reports and financial analytics</div>
+          </div>
+
+          <div class="callout">
+            <strong>Documentation note.</strong> Phase 8 was executed as a parallel
+            workstream rather than a sequential block, so its module register is recorded
+            against the Finance Centre entries in this document rather than as a separate
+            numbered list.
+          </div>
+        </div>
+      </details>
+
+      <!-- ---------- PHASE 9 ---------- -->
+      <details class="phase" id="phase-9">
+        <summary>
+          <div class="phase-num">9</div>
+          <div class="phase-title">
+            <div class="t">Security &amp; Hardening</div>
+            <div class="s">Pre-release security gate — closed</div>
+          </div>
+          <span class="pill done">Complete</span>
+          <span class="chev">›</span>
+        </summary>
+        <div class="phase-body">
+          <p style="font-size:14px;color:var(--ink-2);">
+            The Phase 9 strategy required essential security work to start immediately and
+            finish before commercial release. Security was therefore treated as a
+            cross-cutting concern from Phase 2 onward and hardened through every subsequent
+            phase, rather than being retrofitted at the end.
+          </p>
+
+          <div class="phase-stats">
+            <span class="pstat">Status <b>Complete</b></span>
+            <span class="pstat">Gate <b>Pre-release</b></span>
+            <span class="pstat">Coverage <b>All delivered modules</b></span>
+          </div>
+
+          <p style="font-size:14px;color:var(--ink-2);">
+            The full control inventory is documented in the
+            <a href="#security">Security &amp; compliance</a> section below.
+          </p>
+        </div>
+      </details>
+    </section>
+
+    <!-- ================= SECURITY ================= -->
+    <section id="security">
+      <div class="sec-head">
+        <span class="sec-kicker">Phase 9 · Deep dive</span>
+        <h2>Security &amp; compliance</h2>
+        <p class="sec-desc">
+          Security controls were introduced at the earliest applicable phase and are enforced
+          consistently across the data, API and interface layers.
+        </p>
+      </div>
+
+      <div class="panel">
+        <h4 style="margin-top:0;">Tenant isolation</h4>
+        <p style="font-size:14px;color:var(--ink-2);margin:0 0 4px;">
+          School isolation at the database row level, validated again server-side, with
+          restricted database access. Two-school isolation is covered by automated tests.
+        </p>
+
+        <h4>Access control</h4>
+        <p style="font-size:14px;color:var(--ink-2);margin:0 0 4px;">
+          Server-side permission validation on every request, role-based permissions with
+          Off / View / Manage levels, owner-only permission checks for content operations, and
+          relationship validation so that parents and students can only reach records tied to
+          their own account and linked children.
+        </p>
+
+        <h4>Data integrity</h4>
+        <p style="font-size:14px;color:var(--ink-2);margin:0 0 4px;">
+          Conflicting-update prevention (stale-edit protection), incremental migrations that
+          are safe to re-run, and automatic rollback when a bulk CSV import fails validation.
+        </p>
+
+        <h4>File and document handling</h4>
+        <p style="font-size:14px;color:var(--ink-2);margin:0 0 4px;">
+          Upload validation by type and size — PDF, PNG and JPEG for private documents, and
+          attachments capped at 2 MB. Restricted downloads and secure access to previously
+          issued documents through the document locker.
+        </p>
+
+        <h4>Document authenticity</h4>
+        <p style="font-size:14px;color:var(--ink-2);margin:0 0 4px;">
+          QR verification with unique verification links, document validity checks and the
+          ability to revoke an issued document.
+        </p>
+
+        <h4>Auditability</h4>
+        <p style="font-size:14px;color:var(--ink-2);margin:0 0 4px;">
+          Activity logs across academic operations, finance and content — recording changed
+          fields, actor information and request tracking. Payroll locking preserves a
+          permanent audit trail. Administrative actions on reported messages are logged.
+        </p>
+
+        <h4>Search visibility</h4>
+        <p style="font-size:14px;color:var(--ink-2);margin:0;">
+          Login pages are excluded from indexing, and public pages expose only intended
+          content.
+        </p>
+      </div>
+
+      <div class="callout ok" style="margin-top:16px;">
+        <strong>Commercial release condition met.</strong> The roadmap required the essential
+        security work to finish before commercial release. That gate is closed.
+      </div>
+    </section>
+
+    <!-- ================= WEB / SEO / CMS ================= -->
+    <section id="web">
+      <div class="sec-head">
+        <span class="sec-kicker">Cross-cutting capability</span>
+        <h2>Public web, SEO &amp; content management</h2>
+        <p class="sec-desc">
+          Alongside the school-facing modules, Setucore ships a server-rendered public
+          presence with full technical SEO and a private content management layer.
+        </p>
+      </div>
+
+      <h3>Technical SEO</h3>
+      <div class="checkgrid">
+        <div class="checkitem"><span class="chk">✓</span>Server-side rendered public pages</div>
+        <div class="checkitem"><span class="chk">✓</span>Dynamic page titles</div>
+        <div class="checkitem"><span class="chk">✓</span>Meta descriptions</div>
+        <div class="checkitem"><span class="chk">✓</span>Automatic XML sitemap</div>
+        <div class="checkitem"><span class="chk">✓</span>Robots.txt</div>
+        <div class="checkitem"><span class="chk">✓</span>Canonical URLs</div>
+        <div class="checkitem"><span class="chk">✓</span>Open Graph metadata</div>
+        <div class="checkitem"><span class="chk">✓</span>Structured data and JSON-LD</div>
+        <div class="checkitem"><span class="chk">✓</span>Optimised WebP illustrations</div>
+        <div class="checkitem"><span class="chk">✓</span>Locally hosted fonts</div>
+        <div class="checkitem"><span class="chk">✓</span>Login page indexing exclusion</div>
+        <div class="checkitem"><span class="chk">✓</span>Google verification token support</div>
+        <div class="checkitem"><span class="chk">✓</span>Automated technical SEO checker</div>
+        <div class="checkitem" style="border-color:var(--warn-line);background:var(--warn-bg);">
+          <span class="chk" style="background:var(--warn-bg);color:var(--warn);border-color:var(--warn-line);">•</span>
+          Live Google Search Console verification — <strong style="color:var(--warn);">pending deployment</strong>
+        </div>
+      </div>
+
+      <h3>Content management &amp; enquiry handling</h3>
+      <div class="checkgrid">
+        <div class="checkitem"><span class="chk">✓</span>Create and edit blog posts</div>
+        <div class="checkitem"><span class="chk">✓</span>Publish and unpublish posts</div>
+        <div class="checkitem"><span class="chk">✓</span>Save private drafts</div>
+        <div class="checkitem"><span class="chk">✓</span>Preview articles</div>
+        <div class="checkitem"><span class="chk">✓</span>Delete posts</div>
+        <div class="checkitem"><span class="chk">✓</span>Create and manage documentation</div>
+        <div class="checkitem"><span class="chk">✓</span>Custom URL slugs</div>
+        <div class="checkitem"><span class="chk">✓</span>SEO descriptions</div>
+        <div class="checkitem"><span class="chk">✓</span>Text formatting and links</div>
+        <div class="checkitem"><span class="chk">✓</span>Private contact enquiry inbox</div>
+        <div class="checkitem"><span class="chk">✓</span>Enquiry status management</div>
+        <div class="checkitem"><span class="chk">✓</span>New enquiry notification count</div>
+        <div class="checkitem"><span class="chk">✓</span>Activity logging</div>
+        <div class="checkitem"><span class="chk">✓</span>Owner-only permission checks</div>
+      </div>
+
+      <div class="callout warn">
+        <strong>Outstanding item.</strong> Live Google Search Console verification cannot be
+        completed until the production deployment is reachable. The verification token
+        support and automated technical SEO checker are already in place and passing across
+        15 public pages.
+      </div>
+    </section>
+
+    <!-- ================= QUALITY ================= -->
+    <section id="quality">
+      <div class="sec-head">
+        <span class="sec-kicker">Cross-cutting capability</span>
+        <h2>Quality &amp; release readiness</h2>
+        <p class="sec-desc">
+          Every phase gate is validated by automated tests, migration checks, tenant isolation
+          checks and manual browser verification on desktop and mobile.
+        </p>
+      </div>
+
+      <div class="stats">
+        <div class="stat">
+          <div class="v">67<small> / 67</small></div>
+          <div class="k">Automated tests</div>
+          <div class="d">Passing at the Phase 5 gate.</div>
+        </div>
+        <div class="stat">
+          <div class="v">0</div>
+          <div class="k">Failed or skipped</div>
+          <div class="d">No failures, no skipped tests.</div>
+        </div>
+        <div class="stat">
+          <div class="v">15</div>
+          <div class="k">Public pages SEO-checked</div>
+          <div class="d">Automated technical SEO audit passed.</div>
+        </div>
+        <div class="stat">
+          <div class="v">2</div>
+          <div class="k">Browser workflows verified</div>
+          <div class="d">Desktop and mobile end-to-end checks.</div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h4 style="margin-top:0;">Verification performed at phase gates</h4>
+        <ul style="font-size:13.8px;color:var(--ink-2);margin:0;padding-left:20px;line-height:1.9;">
+          <li>Production build and demo build both pass.</li>
+          <li>Incremental database migration and repeated execution are safe.</li>
+          <li>Two-school isolation verified — no cross-tenant data leakage.</li>
+          <li>Permission restrictions enforced and tested.</li>
+          <li>Examination timer and submission controls validated.</li>
+          <li>PDF generation visually inspected for admit cards, report cards, payslips, receipts, certificates and letters.</li>
+          <li>ZIP integrity and installation verification completed.</li>
+          <li>Responsive layouts verified on desktop and mobile browsers.</li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- ================= ROADMAP ================= -->
+    <section id="roadmap">
+      <div class="sec-head">
+        <span class="sec-kicker">What remains</span>
+        <h2>Phases 10–12 &amp; pending items</h2>
+        <p class="sec-desc">
+          The three remaining phases are intentionally sequenced behind real-world signals
+          rather than fixed dates: school demand, operational stability and data volume.
+        </p>
+      </div>
+
+      <div class="roadmap">
+
+        <div class="rm-card">
+          <div class="rm-num next">10</div>
+          <div class="rm-body">
+            <h3>Phase 10 — Develop according to school demand <span class="pill next" style="margin-left:8px;">Next</span></h3>
+            <p>
+              The next phase is demand-driven. Rather than pre-building speculative features,
+              Phase 10 delivers extensions requested by the schools actually using Setucore,
+              prioritised by frequency and operational impact.
+            </p>
+            <ul>
+              <li>Collect and rank feature requests from live school deployments.</li>
+              <li>Extend existing modules where demand is concentrated.</li>
+              <li>Keep the same security, permission and audit standards as Phases 1–9.</li>
+              <li>No architectural change expected — Phase 10 builds on the delivered core.</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="rm-card">
+          <div class="rm-num">11</div>
+          <div class="rm-body">
+            <h3>Phase 11 — Expand after operational stability <span class="pill plan" style="margin-left:8px;">Planned</span></h3>
+            <p>
+              Expansion begins only once the platform has demonstrated operational stability
+              in production. This phase widens capacity and reach rather than adding core
+              functionality.
+            </p>
+            <ul>
+              <li>Scale out for higher school counts and larger student populations.</li>
+              <li>Broaden integration surfaces based on proven operating patterns.</li>
+              <li>Expand reporting and analytics across accumulated operational data.</li>
+              <li>Begin only after stability criteria are met.</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="rm-card">
+          <div class="rm-num">12</div>
+          <div class="rm-body">
+            <h3>Phase 12 — Advanced automation after sufficient data <span class="pill plan" style="margin-left:8px;">Planned</span></h3>
+            <p>
+              Advanced automation is deliberately last. It requires a sufficient volume of
+              real operational data before it can be introduced responsibly.
+            </p>
+            <ul>
+              <li>Automation built on accumulated attendance, academic, financial and HR data.</li>
+              <li>Insight and prediction layers over the existing module set.</li>
+              <li>Introduced only once data volume and quality thresholds are met.</li>
+            </ul>
+          </div>
+        </div>
+
+      </div>
+
+      <h3>Open items at a glance</h3>
+      <div class="tbl-wrap">
+        <div class="tbl-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th style="width:64px;">Ref</th>
+                <th>Item</th>
+                <th style="width:160px;">Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td class="id">P10</td>
+                <td class="mod">Demand-driven module development</td>
+                <td class="st"><span class="pill next">Next</span></td>
+              </tr>
+              <tr>
+                <td class="id">P11</td>
+                <td class="mod">Expansion after operational stability</td>
+                <td class="st"><span class="pill plan">Planned</span></td>
+              </tr>
+              <tr>
+                <td class="id">P12</td>
+                <td class="mod">Advanced automation after sufficient data</td>
+                <td class="st"><span class="pill plan">Planned</span></td>
+              </tr>
+              <tr>
+                <td class="id">SEO</td>
+                <td class="mod">Live Google Search Console verification</td>
+                <td class="st"><span class="pill next">Pending deployment</span></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="callout" style="margin-top:20px;">
+        <strong>Readiness summary.</strong> All twelve phases that constitute the Setucore
+        core are either delivered (1–9) or gated behind explicit real-world conditions
+        (10–12). The platform is security-hardened, tenant-isolated, tested and documented.
+        The only outstanding technical item outside the roadmap phases is live Google Search
+        Console verification, which depends on production deployment rather than development.
+      </div>
+    </section>
+
+    <footer>
+      <div>
+        <strong style="color:var(--ink-2);">Setucore</strong> — Pre-Documentation By Tanishq Saxena·
+        Build status as recorded at the close of Phase 9.
+      </div>
+      <div class="fright">
+        <span>12-phase roadmap</span>
+        <span>Phases 1–9 complete</span>
+        <span>Phases 10–12 upcoming</span>
+      </div>
+    </footer>
+
+  </main>
+</div>
+
+<!-- ============================================================
+     DATA + RENDERING
+     ============================================================ -->
+<script>
+(function () {
+  "use strict";
+
+  /* ------------------------------------------------------------
+     TABLE DATA
+     ------------------------------------------------------------ */
+  var TABLES = {
+
+    /* -------- Phase 2 : Academic Centre -------- */
+    p2: {
+      cols: ["ID", "Module", "Added functionalities"],
+      rows: [
+        ["2.01", "Central Panel", "Academic Centre module assignment, school-specific activation and plan configuration"],
+        ["2.02", "School profile", "Display name, logo, registration number, affiliation board, affiliation number, address and contacts"],
+        ["2.03", "School configuration", "Working days, opening hours and closing hours"],
+        ["2.04", "Campus management", "Departments, buildings, classrooms, laboratories, libraries, offices and sports facilities"],
+        ["2.05", "Document management", "Private PDF, PNG and JPEG uploads, downloads, categorisation and removal"],
+        ["2.06", "Academic sessions", "Create, edit, activate, close and archive academic years"],
+        ["2.07", "Semester management", "Terms, semesters, date boundaries and overlapping-period validation"],
+        ["2.08", "Historical records", "Previous-year enrolments, attendance, results, examinations, homework and timetable records"],
+        ["2.09", "Session rollover", "Carry forward classes, teacher assignments, subject allocations and student placements at the same grade. Grade promotion remains in Phase 3"],
+        ["2.10", "Subject management", "Subject codes, subject groups, compulsory, optional and practical subjects"],
+        ["2.11", "Marking scheme", "Theory marks, practical marks, passing marks and examination maximum validation"],
+        ["2.12", "Subject allocation", "Class-wise subject allocation, lead teachers, classrooms and weekly periods"],
+        ["2.13", "Curriculum management", "Curriculum descriptions, learning outcomes and objectives"],
+        ["2.14", "Syllabus management", "Unit creation, sequencing, term allocation and completion percentage tracking"],
+        ["2.15", "Lesson planning", "Teacher lesson plans, scheduled dates and Planned, Taught or Postponed statuses"],
+        ["2.16", "Academic calendar", "Interactive monthly calendar, holidays, events, examinations, meetings and deadlines"],
+        ["2.17", "Classroom allocation", "Room selection, seating capacity and allocation validation"],
+        ["2.18", "Teacher workload", "Planned periods, scheduled lessons, weekly teaching duration and upcoming substitutions"],
+        ["2.19", "Substitute management", "Substitute assignment, availability checks, scheduling conflict prevention and in-app notifications"],
+        ["2.20", "Teacher Panel", "Assigned subjects, syllabus updates, lesson planning and substitute alerts"],
+        ["2.21", "Student Panel", "Assigned subjects, syllabus completion, curriculum information and academic calendar"],
+        ["2.22", "Parent Panel", "Child-specific academic information, syllabus progress and calendar"],
+        ["2.23", "Custom roles", "Create, edit, assign and revoke school-wide permission profiles"],
+        ["2.24", "Role templates", "Principal, Vice-principal, Department Head, Academic Coordinator, Examination Controller and Accountant"],
+        ["2.25", "Permission management", "Off, View and Manage access levels across nine permission areas"],
+        ["2.26", "Activity logs", "Academic operations, changed fields, actor information and request tracking"],
+        ["2.27", "Database integration", "10 new relational tables, bringing the total to 75 protected tables"],
+        ["2.28", "Backend security", "School isolation, row-level security, server-side permission validation and conflicting-update prevention"],
+        ["2.29", "Responsive interface", "Seven Academic Centre sections with desktop and mobile layouts"],
+        ["2.30", "Testing and compatibility", "Existing-data migration, repeated migration safety, browser checks and all 32 automated tests passed locally"]
+      ]
+    },
+
+    /* -------- Phase 3 : Student Lifecycle -------- */
+    p3: {
+      cols: ["#", "Module", "Newly integrated functionalities"],
+      rows: [
+        ["1", "Online admissions", "School-specific admission portals, unique school codes and public application forms"],
+        ["2", "Admission enquiries", "Enquiry management, contact tracking and enquiry status"],
+        ["3", "Application documents", "PDF, JPEG and PNG uploads, downloads, verification and rejection"],
+        ["4", "Entrance examinations", "Examination dates, entrance scores and evaluation remarks"],
+        ["5", "Admission selection", "Merit lists, waiting lists, approval and rejection"],
+        ["6", "Admission analytics", "Application counts, pending reviews and admission conversion percentages"],
+        ["7", "Student profiles", "Photographs, registration numbers, class roll numbers, categories and houses"],
+        ["8", "Medical records", "Confidential medical information and medical history"],
+        ["9", "Student journal", "Discipline records, achievements and administrative remarks"],
+        ["10", "Student history", "Previous classes, academic sessions and placement history"],
+        ["11", "Parent management", "Multiple children under one parent account and child switching"],
+        ["12", "Bulk student management", "CSV import, bulk updates, validation and automatic rollback on failure"],
+        ["13", "Student promotion", "Bulk promotion, retention and class reassignment"],
+        ["14", "Academic migration", "Integration with Phase 2 session rollover and promotion history"],
+        ["15", "Student exits", "Transfers, withdrawals, graduation and alumni records"],
+        ["16", "Advanced attendance", "Daily, subject-wise and period-wise attendance"],
+        ["17", "Attendance monitoring", "Late arrivals, early departures and configurable attendance warnings"],
+        ["18", "Attendance corrections", "Correction reasons, change history and approved leave adjustments"],
+        ["19", "Attendance reports", "Percentage calculations, date filters and CSV exports"],
+        ["20", "Digital ID cards", "Student and employee ID card generation"],
+        ["21", "Certificates", "Bonafide, character, transfer, migration, leaving and attendance certificates"],
+        ["22", "Admission letters", "Admission confirmation letter generation"],
+        ["23", "Document templates", "Editable certificate titles, content and dynamic placeholders"],
+        ["24", "Document requests", "Student, parent and employee requests with approval and rejection workflows"],
+        ["25", "Bulk document generation", "Generate up to 30 documents per batch with printing and PDF saving"],
+        ["26", "QR verification", "Unique verification links, document validity checks and revocation"],
+        ["27", "Document locker", "Secure access to previously issued documents"],
+        ["28", "Central Panel", "New assignable Student lifecycle module and subscription-based access"],
+        ["29", "Security", "School isolation, role-based permissions, upload validation and stale-edit protection"],
+        ["30", "Database", "10 new protected tables, bringing the ERP to 88 protected tables and 13 modules"]
+      ]
+    },
+
+    /* -------- Phase 4 : Finance Centre -------- */
+    p4: {
+      cols: ["#", "Module", "Added functionality"],
+      rows: [
+        ["1", "Central Panel", "Finance module assignment and school-specific activation"],
+        ["2", "Accountant Panel", "Dedicated accounting workspace with configurable permissions"],
+        ["3", "Fee Categories", "Custom fee category creation"],
+        ["4", "Fee Structures", "Session-wise, class-wise and student-specific fee rules"],
+        ["5", "Admission Fees", "Admission-based fee generation"],
+        ["6", "Monthly Fees", "Recurring monthly billing"],
+        ["7", "Automatic Invoicing", "Scheduled invoice generation and duplicate prevention"],
+        ["8", "Installments", "Monthly installment schedules with precise amount distribution"],
+        ["9", "Late Fees", "Automatic late charges and configurable grace periods"],
+        ["10", "Fee Concessions", "Individual fee reductions and adjustment history"],
+        ["11", "Scholarships", "Applications, approval, rejection and scholarship credits"],
+        ["12", "Sibling Discounts", "Automatic discounts using linked parent accounts"],
+        ["13", "Defaulter Management", "Outstanding balances, overdue invoices and filtering"],
+        ["14", "Clearance Certificates", "Fee clearance verification and certificate issuance"],
+        ["15", "Online Payments", "Optional Razorpay hosted checkout integration"],
+        ["16", "UPI Payments", "UPI payment links, UTR submission and manual verification"],
+        ["17", "Family Payments", "Student and parent payment interfaces"],
+        ["18", "Payment Verification", "Server-side payment validation"],
+        ["19", "Payment Tracking", "Pending, verified, failed, expired and cancelled payment records"],
+        ["20", "Receipts", "Automatic receipt generation, printing and PDF saving"],
+        ["21", "Refund Management", "Refund requests, approvals and processed refund verification"],
+        ["22", "Payment Cancellation", "Separate administrator approval and receipt reversal"],
+        ["23", "Bank Reconciliation", "Statement matching, settlement tracking and processing fees"],
+        ["24", "General Ledger", "Double-entry bookkeeping and transaction history"],
+        ["25", "Income Management", "Income, expenses, capital and internal transfers"],
+        ["26", "Cashbook", "Daily cash transaction records"],
+        ["27", "Cashier Shifts", "Opening float, drawer tracking and shift management"],
+        ["28", "Daily Cash Closing", "Expected cash, counted cash and variance reporting"],
+        ["29", "Bank Accounts", "Multiple bank accounts and opening balances"],
+        ["30", "Budget Management", "Category-wise allocations and expenditure tracking"],
+        ["31", "Vendor Management", "Supplier directory and outstanding vendor balances"],
+        ["32", "Purchase Management", "Purchase bills, input tax and vendor payment recording"],
+        ["33", "Financial Years", "Financial periods and irreversible year closing"],
+        ["34", "Profit & Loss", "Period-based income, expenses and surplus calculations"],
+        ["35", "Balance Sheet", "Assets, liabilities, capital and accumulated surplus"],
+        ["36", "Tax Management", "Manual input tax, output tax and tax payment registers"],
+        ["37", "Financial Audit", "Finance activity history and operator tracking"],
+        ["38", "Collection Reports", "Daily, monthly and annual collection reports"],
+        ["39", "Financial Analytics", "Cashier-wise, payment-method and concession analytics"],
+        ["40", "Data Export", "CSV exports for accounting and financial reports"],
+        ["41", "Database Security", "School isolation, row-level security and restricted database access"],
+        ["42", "Responsive Design", "Desktop and mobile-compatible finance interfaces"]
+      ]
+    },
+
+    /* -------- Phase 5 : Test gate -------- */
+    p5test: {
+      cols: ["Test", "Result"],
+      rows: [
+        ["Existing automated tests", "56 passed"],
+        ["New Phase 5 automated tests", "11 passed"],
+        ["Total automated tests", "67 / 67 passed"],
+        ["Failed or skipped tests", "0"],
+        ["Production build", "Passed"],
+        ["Demo build", "Passed"],
+        ["Incremental migration and repeated execution", "Passed"],
+        ["Two-school isolation", "Passed"],
+        ["Permission restrictions", "Passed"],
+        ["Examination timer and submission controls", "Passed"],
+        ["Desktop browser workflow", "Passed"],
+        ["Mobile browser workflow", "Passed"],
+        ["PDF generation and visual inspection", "Passed"],
+        ["SEO checks across 15 public pages", "Passed"],
+        ["ZIP integrity and installation verification", "Passed"]
+      ]
+    },
+
+    /* -------- Phase 7 : Communication -------- */
+    p7: {
+      cols: ["Module", "Added functionalities"],
+      rows: [
+        ["Internal messaging", "Private conversations, message history, replies and read receipts"],
+        ["Parent-teacher messaging", "Communication restricted to assigned teachers and linked children"],
+        ["Student-teacher messaging", "Direct conversations and academic doubts"],
+        ["Staff communication", "Internal employee messaging"],
+        ["Group messaging", "Teacher-created class conversations"],
+        ["Doubt solving", "Question discussions and resolution tracking"],
+        ["Attachments", "Private PDF, JPEG and PNG attachments up to 2 MB"],
+        ["Moderation", "Message reporting, administrative review and removal"],
+        ["Announcements", "School-wide, class-wise and department-wise announcements"],
+        ["Scheduled announcements", "Scheduled publishing and reminders"],
+        ["Emergency announcements", "Immediate priority announcements"],
+        ["Circulars", "Attachments, acknowledgements and engagement analytics"],
+        ["Notification centre", "Centralized inbox, unread indicators and topic filtering"],
+        ["External notifications", "Email, SMS, WhatsApp and browser push adapters"],
+        ["Notification preferences", "Channel selection, consent and topic muting"],
+        ["Delivery management", "Delivery records, retry management and failure monitoring"],
+        ["Automated ERP alerts", "Attendance, fees, exams, results, homework, leave, payroll and discipline"],
+        ["Parent-teacher meetings", "Appointment scheduling, booking, cancellation and meeting history"],
+        ["Parent engagement", "Surveys, ratings, suggestions, complaints and feedback analytics"],
+        ["Central Panel controls", "School assignment, templates, provider modes, usage and daily limits"],
+        ["Security", "Tenant isolation, relationship validation, restricted downloads and audit logs"]
+      ]
+    }
+  };
+
+  /* ------------------------------------------------------------
+     CHECKLIST DATA
+     ------------------------------------------------------------ */
+  var CHECKS = {
+    p5exam: [
+      "Examination Controller panel", "Configurable examination types",
+      "Term and semester examinations", "Examination timetable",
+      "Attendance-based eligibility", "Manual eligibility overrides",
+      "Hall allocation and capacity validation", "Automatic seating arrangements",
+      "Invigilator assignments", "Scheduling conflict detection",
+      "Individual and bulk admit card PDFs", "Theory, practical and internal assessments",
+      "Supplementary examinations"
+    ],
+    p5report: [
+      "Automated report cards", "Customizable templates and colours",
+      "School name and logo", "Teacher and principal remarks",
+      "Attendance integration", "Individual PDF generation",
+      "Bulk report card generation", "Student and parent access"
+    ],
+    p5result: [
+      "Customizable grading systems", "Percentage calculations",
+      "Credit-based GPA and CGPA", "Subject and component passing criteria",
+      "Student rankings with tie handling", "Result approval and publication",
+      "Re-evaluation requests and decisions", "Historical result revisions",
+      "Result-based student promotion", "Academic performance analytics",
+      "Ranking CSV exports"
+    ],
+    p6hr: [
+      "HR Manager panel", "Employee profiles and unique IDs",
+      "Departments and designations", "Employment history",
+      "Employee onboarding", "Employee resignation and separation",
+      "Private document uploads and verification", "Appointment letter PDFs",
+      "Experience letter PDFs", "Working shifts and attendance",
+      "Employee self-service portal", "Automatic account deactivation after separation"
+    ],
+    p6payroll: [
+      "Configurable salary structures", "Basic salary and allowances",
+      "Fixed and percentage-based deductions", "Bonuses and monthly adjustments",
+      "Attendance-based salary calculation", "Overtime calculations",
+      "Salary advances and loans", "Automatic loan instalment recovery",
+      "Configurable statutory deductions", "Monthly payroll processing",
+      "Payroll approval and permanent locking", "Individual and bulk payslip PDFs",
+      "Salary payment tracking", "Department-wise payroll analytics",
+      "CSV reports", "Phase 4 Finance Centre integration"
+    ],
+    p6leave: [
+      "Configurable leave types", "Annual leave entitlements",
+      "Automatic balance calculations", "Paid and unpaid leave",
+      "Two-stage leave approval", "Morning and afternoon half-day leave",
+      "Leave carry-forward limits", "Holiday and weekly-off integration",
+      "Substitute teacher assignments", "Overlapping leave prevention",
+      "Attendance and payroll integration"
+    ]
+  };
+
+  /* ------------------------------------------------------------
+     HELPERS
+     ------------------------------------------------------------ */
+  function esc(s) {
+    return String(s)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
+  /* ------------------------------------------------------------
+     RENDER TABLES
+     ------------------------------------------------------------ */
+  function renderTable(mount, key) {
+    var data = TABLES[key];
+    if (!data) return;
+
+    var isResult = key === "p5test";
+    var html = "<table><thead><tr>";
+    data.cols.forEach(function (c, i) {
+      var w = (i === 0) ? ' style="width:62px;"' : "";
+      html += "<th" + w + ">" + esc(c) + "</th>";
+    });
+    if (!isResult) html += '<th style="width:48px;">Status</th>';
+    html += "</tr></thead><tbody>";
+
+    data.rows.forEach(function (r) {
+      html += "<tr data-row>";
+      r.forEach(function (cell, i) {
+        if (isResult) {
+          html += '<td class="' + (i === 0 ? "mod" : "") + '">' + esc(cell) + "</td>";
+        } else if (i === 0) {
+          html += '<td class="id">' + esc(cell) + "</td>";
+        } else if (i === 1) {
+          html += '<td class="mod">' + esc(cell) + "</td>";
+        } else {
+          html += "<td>" + esc(cell) + "</td>";
+        }
+      });
+      if (!isResult) {
+        html += '<td class="st"><span class="chk">✓</span></td>';
+      }
+      html += "</tr>";
+    });
+
+    html += "</tbody></table>";
+    mount.innerHTML = html;
+
+    var counter = document.querySelector('[data-count="' + key + '"]');
+    if (counter) counter.textContent = data.rows.length + " rows";
+  }
+
+  /* ------------------------------------------------------------
+     RENDER CHECK GRIDS
+     ------------------------------------------------------------ */
+  function renderChecks(mount, key) {
+    var items = CHECKS[key];
+    if (!items) return;
+    var html = "";
+    items.forEach(function (t) {
+      html += '<div class="checkitem" data-row><span class="chk">✓</span>' + esc(t) + "</div>";
+    });
+    mount.innerHTML = html;
+  }
+
+  /* ------------------------------------------------------------
+     MOUNT
+     ------------------------------------------------------------ */
+  document.querySelectorAll("[data-table]").forEach(function (el) {
+    renderTable(el, el.getAttribute("data-table"));
+  });
+  document.querySelectorAll("[data-checks]").forEach(function (el) {
+    renderChecks(el, el.getAttribute("data-checks"));
+  });
+
+  /* ------------------------------------------------------------
+     FILTERING
+     ------------------------------------------------------------ */
+  document.querySelectorAll("[data-filter]").forEach(function (input) {
+    input.addEventListener("input", function () {
+      var key = input.getAttribute("data-filter");
+      var q = input.value.trim().toLowerCase();
+      var mount = document.querySelector('[data-table="' + key + '"]');
+      if (!mount) return;
+
+      var rows = mount.querySelectorAll("tbody tr");
+      var visible = 0;
+      rows.forEach(function (tr) {
+        var match = tr.textContent.toLowerCase().indexOf(q) !== -1;
+        tr.classList.toggle("hidden", !match);
+        if (match) visible++;
+      });
+
+      var counter = document.querySelector('[data-count="' + key + '"]');
+      if (counter) {
+        counter.textContent = q
+          ? visible + " of " + rows.length + " rows"
+          : rows.length + " rows";
+      }
+    });
+  });
+
+  /* ------------------------------------------------------------
+     SCROLL PROGRESS
+     ------------------------------------------------------------ */
+  var progress = document.getElementById("scrollProgress");
+  function updateProgress() {
+    var h = document.documentElement;
+    var max = h.scrollHeight - h.clientHeight;
+    var pct = max > 0 ? (h.scrollTop / max) * 100 : 0;
+    progress.style.width = pct + "%";
+  }
+  window.addEventListener("scroll", updateProgress, { passive: true });
+  updateProgress();
+
+  /* ------------------------------------------------------------
+     MOBILE NAV
+     ------------------------------------------------------------ */
+  var sidebar = document.getElementById("sidebar");
+  var navToggle = document.getElementById("navToggle");
+  navToggle.addEventListener("click", function () {
+    sidebar.classList.toggle("open");
+  });
+  document.querySelectorAll("#nav a").forEach(function (a) {
+    a.addEventListener("click", function () {
+      if (window.innerWidth <= 980) sidebar.classList.remove("open");
+    });
+  });
+
+  /* ------------------------------------------------------------
+     SCROLL SPY
+     ------------------------------------------------------------ */
+  var links = Array.prototype.slice.call(document.querySelectorAll("#nav a"));
+  var targets = links
+    .map(function (a) {
+      var id = a.getAttribute("href").slice(1);
+      var el = document.getElementById(id);
+      return el ? { link: a, el: el } : null;
+    })
+    .filter(Boolean);
+
+  function spy() {
+    var pos = window.scrollY + 130;
+    var current = null;
+    targets.forEach(function (t) {
+      if (t.el.offsetTop <= pos) current = t;
+    });
+    links.forEach(function (l) { l.classList.remove("active"); });
+    if (current) current.link.classList.add("active");
+  }
+  window.addEventListener("scroll", spy, { passive: true });
+  window.addEventListener("resize", spy);
+  spy();
+
+  /* ------------------------------------------------------------
+     ACCORDION CONTROLS
+     ------------------------------------------------------------ */
+  var phases = Array.prototype.slice.call(document.querySelectorAll("details.phase"));
+
+  document.getElementById("expandAll").addEventListener("click", function () {
+    phases.forEach(function (d) { d.open = true; });
+    setTimeout(spy, 60);
+  });
+  document.getElementById("collapseAll").addEventListener("click", function () {
+    phases.forEach(function (d) { d.open = false; });
+    setTimeout(spy, 60);
+  });
+
+  /* Open target phase when navigated by anchor */
+  document.querySelectorAll('a[href^="#phase-"]').forEach(function (a) {
+    a.addEventListener("click", function () {
+      var target = document.querySelector(a.getAttribute("href"));
+      if (target && target.tagName === "DETAILS") target.open = true;
+    });
+  });
+
+})();
+</script>
+
+</body>
+</html>
